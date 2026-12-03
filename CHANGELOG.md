@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+## [1.117.4] - 2026-12-03
+
 ### Fixed
 
 - `product` query falling back to the slug again when the identifier value is empty (e.g. `/sellers/:slug` route, which sends `identifier: { field: 'id', value: '' }`). Regression introduced when the product logic moved to `node/services/product.ts` (#497).
