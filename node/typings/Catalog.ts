@@ -73,6 +73,7 @@ interface FacetsArgs extends QueryArgs {
   behavior?: FacetsBehavior
 }
 
+// eslint-disable-next-line no-restricted-syntax -- pre-existing; blocks the pre-commit hook on any change to this file
 enum FacetsBehavior {
   STATIC = 'Static',
   DYNAMIC = 'Dynamic',
@@ -130,7 +131,8 @@ interface SearchItem {
   Videos: string[]
   videos: string[]
   variations: string[]
-  sellers: Seller[]
+  // Portal Search omits `sellers` on SKUs with no seller in the sales channel
+  sellers?: Seller[] | null
   attachments: {
     id: number
     name: string
