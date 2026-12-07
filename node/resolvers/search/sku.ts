@@ -47,9 +47,16 @@ export const resolvers = {
      * returned so consumers get a stable contract regardless of which
      * upstream served the request.
      */
-    attributes: ({
-      attributes,
-    }: SearchItem): SkuNonStructuredAttributeGql[] => attributes ?? [],
+    attributes: ({ attributes }: SearchItem): SkuNonStructuredAttributeGql[] =>
+      attributes ?? [],
+
+    /**
+     * The legacy Portal Search omits `sellers` on SKUs that have no seller
+     * in the requested sales channel, which the schema would expose as
+     * `null`. Consumers read it as an array, so a SKU with no sellers is
+     * returned as `[]` (unavailable), like `variations` and `attributes`.
+     */
+    sellers: ({ sellers }: SearchItem) => sellers ?? [],
 
     attachments: ({ attachments = [] }: SearchItem) => {
       const attachmentsResults: Attachment[] = []

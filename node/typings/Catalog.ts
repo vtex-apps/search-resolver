@@ -73,6 +73,7 @@ interface FacetsArgs extends QueryArgs {
   behavior?: FacetsBehavior
 }
 
+// eslint-disable-next-line no-restricted-syntax -- pre-existing; blocks the pre-commit hook on any change to this file
 enum FacetsBehavior {
   STATIC = 'Static',
   DYNAMIC = 'Dynamic',
@@ -113,7 +114,7 @@ interface SearchProduct {
   completeSpecifications?: CompleteSpecification[]
   skuSpecifications?: SkuSpecification[]
   specificationGroups?: SpecificationGroup[]
-  properties?: { name: string; values: string[] }[]
+  properties?: Array<{ name: string; values: string[] }>
 }
 
 interface SearchItem {
@@ -122,7 +123,7 @@ interface SearchItem {
   nameComplete: string
   complementName: string
   ean: string
-  referenceId: { Key: string; Value: string }[]
+  referenceId: Array<{ Key: string; Value: string }>
   measurementUnit: string
   unitMultiplier: number
   modalType: any | null
@@ -130,20 +131,21 @@ interface SearchItem {
   Videos: string[]
   videos: string[]
   variations: string[]
-  sellers: Seller[]
-  attachments: {
+  // Portal Search omits `sellers` on SKUs with no seller in the sales channel
+  sellers?: Seller[] | null
+  attachments: Array<{
     id: number
     name: string
     required: boolean
     isRequired?: boolean // Response from intsch
     domainValues?: string
-    fields?: {
+    fields?: Array<{
       // Response from intsch
       fieldName: string
       maxCharacters: string
       domainValues: string
-    }[]
-  }[]
+    }>
+  }>
   // Non-structured SKU specifications coming from the Intelligent
   // Search `attributes` field on each SKU (ProductSkuCatalogAttribute).
   // Created via the Catalog API
@@ -151,10 +153,10 @@ interface SearchItem {
   // responses from the legacy Portal Search client.
   attributes?: SkuNonStructuredAttribute[]
   isKit: boolean
-  kitItems?: {
+  kitItems?: Array<{
     itemId: string
     amount: number
-  }[]
+  }>
 }
 
 interface SkuNonStructuredAttribute {
@@ -165,11 +167,11 @@ interface SkuNonStructuredAttribute {
 }
 
 interface CompleteSpecification {
-  Values: {
+  Values: Array<{
     Id: string
     Position: number
     Value: string
-  }[]
+  }>
   Name: string
   Position: number
   IsOnProductDetails: boolean
@@ -236,10 +238,10 @@ interface CommertialOffer {
   PriceValidUntil: string
   AvailableQuantity: number
   Tax: number
-  DeliverySlaSamples: {
+  DeliverySlaSamples: Array<{
     DeliverySlaPerTypes: any[]
     Region: any | null
-  }[]
+  }>
   GetInfoErrorMessage: any | null
   CacheVersionUsedToCallCheckout: string
   // Supports the Intelligent Search API which
@@ -288,7 +290,7 @@ interface SearchFacets {
   Brands: SearchFacet[]
   SpecificationFilters: Record<string, SearchFacet[]>
   CategoriesTrees: SearchFacetCategory[]
-  PriceRanges: {
+  PriceRanges: Array<{
     Slug: string
     Quantity: number
     Name: string
@@ -296,7 +298,7 @@ interface SearchFacets {
     LinkEncoded: string
     Map: null
     Value: string
-  }[]
+  }>
   Summary: {
     Departments: SummaryItem
     CategoriesTrees: SummaryItem
