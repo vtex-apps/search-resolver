@@ -114,7 +114,7 @@ interface SearchProduct {
   completeSpecifications?: CompleteSpecification[]
   skuSpecifications?: SkuSpecification[]
   specificationGroups?: SpecificationGroup[]
-  properties?: Array<{ name: string; values: string[] }>
+  properties?: { name: string; values: string[] }[]
 }
 
 interface SearchItem {
@@ -123,7 +123,7 @@ interface SearchItem {
   nameComplete: string
   complementName: string
   ean: string
-  referenceId: Array<{ Key: string; Value: string }>
+  referenceId: { Key: string; Value: string }[]
   measurementUnit: string
   unitMultiplier: number
   modalType: any | null
@@ -133,19 +133,19 @@ interface SearchItem {
   variations: string[]
   // Portal Search omits `sellers` on SKUs with no seller in the sales channel
   sellers?: Seller[] | null
-  attachments: Array<{
+  attachments: {
     id: number
     name: string
     required: boolean
     isRequired?: boolean // Response from intsch
     domainValues?: string
-    fields?: Array<{
+    fields?: {
       // Response from intsch
       fieldName: string
       maxCharacters: string
       domainValues: string
-    }>
-  }>
+    }[]
+  }[]
   // Non-structured SKU specifications coming from the Intelligent
   // Search `attributes` field on each SKU (ProductSkuCatalogAttribute).
   // Created via the Catalog API
@@ -153,10 +153,10 @@ interface SearchItem {
   // responses from the legacy Portal Search client.
   attributes?: SkuNonStructuredAttribute[]
   isKit: boolean
-  kitItems?: Array<{
+  kitItems?: {
     itemId: string
     amount: number
-  }>
+  }[]
 }
 
 interface SkuNonStructuredAttribute {
@@ -167,11 +167,11 @@ interface SkuNonStructuredAttribute {
 }
 
 interface CompleteSpecification {
-  Values: Array<{
+  Values: {
     Id: string
     Position: number
     Value: string
-  }>
+  }[]
   Name: string
   Position: number
   IsOnProductDetails: boolean
@@ -238,10 +238,10 @@ interface CommertialOffer {
   PriceValidUntil: string
   AvailableQuantity: number
   Tax: number
-  DeliverySlaSamples: Array<{
+  DeliverySlaSamples: {
     DeliverySlaPerTypes: any[]
     Region: any | null
-  }>
+  }[]
   GetInfoErrorMessage: any | null
   CacheVersionUsedToCallCheckout: string
   // Supports the Intelligent Search API which
@@ -290,7 +290,7 @@ interface SearchFacets {
   Brands: SearchFacet[]
   SpecificationFilters: Record<string, SearchFacet[]>
   CategoriesTrees: SearchFacetCategory[]
-  PriceRanges: Array<{
+  PriceRanges: {
     Slug: string
     Quantity: number
     Name: string
@@ -298,7 +298,7 @@ interface SearchFacets {
     LinkEncoded: string
     Map: null
     Value: string
-  }>
+  }[]
   Summary: {
     Departments: SummaryItem
     CategoriesTrees: SummaryItem
