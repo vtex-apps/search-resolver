@@ -234,3 +234,39 @@ describe('Intsch#catalogCount', () => {
     expect(requestConfig.params).not.toHaveProperty('dpPreview')
   })
 })
+
+describe('Intsch auth headers', () => {
+  function headersFor(ctxOverrides: Partial<IOContext>) {
+    const client = createTestClient()
+
+    Object.assign((client as any).context, ctxOverrides)
+
+    return client.catalogCount({} as any).then(() => {
+      const [, requestConfig] = ((client as any).http.get as jest.Mock).mock
+        .calls[0]
+
+      return requestConfig.headers
+    })
+  }
+
+  it('sends the shopper token in VtexIdclientAutCookie_{account}', async () => {
+    const headers = await headersFor({
+      storeUserAuthToken: 'store-token',
+      adminUserAuthToken: 'admin-token',
+    })
+
+    expect(headers).toEqual({
+      VtexIdclientAutCookie_testaccount: 'store-token',
+    })
+  })
+
+  it('sends the admin token in VtexIdclientAutCookie when there is no shopper token', async () => {
+    const headers = await headersFor({ adminUserAuthToken: 'admin-token' })
+
+    expect(headers).toEqual({ VtexIdclientAutCookie: 'admin-token' })
+  })
+
+  it('sends no auth header when there is no user token', async () => {
+    expect(await headersFor({})).toEqual({})
+  })
+})
