@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Fixed
+
+- Intelligent Search requests (product, product search, facets, pickup-point availability, catalog count) now send a logged-in shopper's token in `VtexIdclientAutCookie_{account}` instead of `VtexIdclientAutCookie`, which Janus reserves for admin tokens and blocks for store tokens. CallCenter admin tokens still go in `VtexIdclientAutCookie`.
+
 ## [1.117.5] - 2026-12-17
 
 ### Fixed

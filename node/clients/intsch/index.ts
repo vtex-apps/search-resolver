@@ -55,10 +55,6 @@ export class Intsch extends JanusClient implements IIntelligentSearchClient {
     args: FetchProductArgs,
     options?: FetchProductOptions
   ): Promise<FetchProductResponse> {
-    // The admin auth token is releavant for CallCenter users when the sales channel is private.
-    const authToken =
-      this.context.storeUserAuthToken ?? this.context.adminUserAuthToken
-
     const { segmentParams } = options ?? {}
 
     return this.http.get('/api/intelligent-search/v1/products', {
@@ -74,7 +70,7 @@ export class Intsch extends JanusClient implements IIntelligentSearchClient {
       }),
       metric: 'search-product-new',
       headers: {
-        ...(authToken ? { VtexIdclientAutCookie: authToken } : {}),
+        ...this.authHeaders(),
       },
     })
   }
@@ -179,9 +175,6 @@ export class Intsch extends JanusClient implements IIntelligentSearchClient {
       throw new Error('Malformed URL')
     }
 
-    const authToken =
-      this.context.storeUserAuthToken ?? this.context.adminUserAuthToken
-
     const requestPath = `/api/intelligent-search/v1/product-search/${path}`
 
     const dpPreview = params.dpPreview ? 'true' : undefined
@@ -230,7 +223,7 @@ export class Intsch extends JanusClient implements IIntelligentSearchClient {
       metric: 'product-search-new-v1',
       headers: {
         ...requestHeaders,
-        ...(authToken ? { VtexIdclientAutCookie: authToken } : {}),
+        ...this.authHeaders(),
       },
     })
 
@@ -262,9 +255,6 @@ export class Intsch extends JanusClient implements IIntelligentSearchClient {
     const { query, leap, searchState } = params
     const { segmentParams, shippingHeader } = options ?? {}
 
-    const authToken =
-      this.context.storeUserAuthToken ?? this.context.adminUserAuthToken
-
     const facetsPath = `/api/intelligent-search/v1/facets/${path}`
 
     const dpPreview = params.dpPreview ? 'true' : undefined
@@ -294,7 +284,7 @@ export class Intsch extends JanusClient implements IIntelligentSearchClient {
       metric: 'facets-new-v1',
       headers: {
         'x-vtex-shipping-options': shippingHeader ?? '',
-        ...(authToken ? { VtexIdclientAutCookie: authToken } : {}),
+        ...this.authHeaders(),
       },
     })
 
@@ -310,9 +300,6 @@ export class Intsch extends JanusClient implements IIntelligentSearchClient {
   public async pickupPointAvailability(
     args: PickupPointAvailabilityArgs
   ): Promise<PickupPointAvailabilityResponse> {
-    const authToken =
-      this.context.storeUserAuthToken ?? this.context.adminUserAuthToken
-
     return this.http.get(
       '/api/intelligent-search/v0/pickup-point-availability',
       {
@@ -325,7 +312,7 @@ export class Intsch extends JanusClient implements IIntelligentSearchClient {
         }),
         metric: 'pickup-point-availability-new',
         headers: {
-          ...(authToken ? { VtexIdclientAutCookie: authToken } : {}),
+          ...this.authHeaders(),
         },
       }
     )
@@ -334,9 +321,6 @@ export class Intsch extends JanusClient implements IIntelligentSearchClient {
   public async catalogCount(
     args: CatalogCountArgs
   ): Promise<CatalogCountResponse> {
-    const authToken =
-      this.context.storeUserAuthToken ?? this.context.adminUserAuthToken
-
     return this.http.get('/api/intelligent-search/v1/catalog-count', {
       params: filterUndefinedNonNull({
         sc: args.salesChannel,
@@ -346,9 +330,24 @@ export class Intsch extends JanusClient implements IIntelligentSearchClient {
       }),
       metric: 'catalog-count-new-v1',
       headers: {
-        ...(authToken ? { VtexIdclientAutCookie: authToken } : {}),
+        ...this.authHeaders(),
       },
     })
+  }
+
+  // Needed when the sales channel is private. Janus only accepts admin-audience
+  // tokens (e.g. CallCenter operators) in VtexIdclientAutCookie; shopper tokens
+  // must go in VtexIdclientAutCookie_{account} or the request is blocked.
+  private authHeaders(): Record<string, string> {
+    const { account, storeUserAuthToken, adminUserAuthToken } = this.context
+
+    if (storeUserAuthToken) {
+      return { [`VtexIdclientAutCookie_${account}`]: storeUserAuthToken }
+    }
+
+    return adminUserAuthToken
+      ? { VtexIdclientAutCookie: adminUserAuthToken }
+      : {}
   }
 
   private logCacheStatus(
