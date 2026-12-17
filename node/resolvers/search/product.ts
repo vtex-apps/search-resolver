@@ -53,7 +53,7 @@ const isSellerAvailable = (seller: Seller) =>
   pathOr(0, ['commertialOffer', 'AvailableQuantity'], seller) > 0
 
 const isAvailable = (item: SearchItem): boolean => {
-  return item.sellers.find(isSellerAvailable) !== undefined
+  return (item.sellers ?? []).find(isSellerAvailable) !== undefined
 }
 
 const knownNotPG = [
@@ -518,7 +518,7 @@ export const resolvers = {
     priceRange: ({ items: searchItems }: SearchProduct) => {
       const offers = searchItems.reduce<CommertialOffer[]>(
         (acc, currentItem) => {
-          for (const seller of currentItem.sellers) {
+          for (const seller of currentItem.sellers ?? []) {
             if (isSellerAvailable(seller)) {
               acc.push(seller.commertialOffer)
             }
