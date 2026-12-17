@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+## [1.117.5] - 2026-12-17
+
 ### Fixed
 
 - `SKU.sellers` is now `[]` instead of `null` when the catalog omits `sellers` on a SKU (e.g. a SKU with no seller in the requested sales channel). `Product.priceRange` no longer throws `currentItem.sellers is not iterable` and `Product.items(filter: FIRST_AVAILABLE | ALL_AVAILABLE)` no longer throws on such SKUs.
