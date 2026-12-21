@@ -2,6 +2,7 @@ import { Functions } from '@gocommerce/utils'
 import { equals, includes, toLower } from 'ramda'
 
 import { formatTranslatableProp } from '../../utils/i18n'
+import { sanitizeHref } from '../../utils/sanitizeHref'
 import { getSpecificationFilterName } from './modules/metadata'
 import { findCategoryInTree, getBrandFromSlug, breadcrumbMapKey } from './utils'
 
@@ -141,13 +142,11 @@ export const resolvers = {
         // Will fall here only if store translated data for different binding on upper resolver
         const href = hrefs[index]
         if (noMapQueryString) {
-          return href
+          return sanitizeHref(href)
         }
-        return `${href}?map=${sliceAndJoin(
-          mapArray,
-          index + 1,
-          ','
-        )}`
+        return sanitizeHref(
+          `${href}?map=${sliceAndJoin(mapArray, index + 1, ',')}`
+        )
       }
 
       const queryString = noMapQueryString ? '' : `?map=${sliceAndJoin(
@@ -156,7 +155,9 @@ export const resolvers = {
         ','
       )}`
 
-      return `/${sliceAndJoin(queryArray, index + 1, '/')}${queryString}`
+      return sanitizeHref(
+        `/${sliceAndJoin(queryArray, index + 1, '/')}${queryString}`
+      )
     },
   },
 }

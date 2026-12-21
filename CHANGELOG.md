@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Fixed
+
+- Normalize `SearchBreadcrumb.href` so it is always a relative path.
+
 ## [0.17.1] - 2023-08-30
 
 ### Changed
