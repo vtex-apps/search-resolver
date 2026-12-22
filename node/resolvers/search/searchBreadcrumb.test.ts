@@ -1,3 +1,8 @@
+import { readFileSync } from 'fs'
+import { buildSchema, graphql } from 'graphql'
+import { addResolveFunctionsToSchema } from 'graphql-tools'
+
+import { resolvers as appResolvers } from '..'
 import { resolvers } from './searchBreadcrumb'
 import { mockContext, resetContext } from '../../__mocks__/helpers'
 import { getProduct } from '../../__mocks__/product'
@@ -392,7 +397,7 @@ describe('tests related to the href resolver', () => {
       categoriesSearched: ['category', 'category2'],
       products: {},
       metadataMap: {},
-      hrefs: ['/category', '/category/category2', 'category/category2/brand', 'category/category2/brand/filter']
+      hrefs: ['/category', '/category/category2', '/category/category2/brand', '/category/category2/brand/filter']
     }
     const result = resolvers.SearchBreadcrumb.href(payload as any)
     expect(result).toBe(payload.hrefs[3] + '?map=c,c,b,specificationFilter_100')
@@ -409,9 +414,194 @@ describe('tests related to the href resolver', () => {
       categoriesSearched: ['category', 'category2'],
       products: {},
       metadataMap: {},
-      hrefs: ['brand', 'brand/filter']
+      hrefs: ['/brand', '/brand/filter']
     }
     const result = resolvers.SearchBreadcrumb.href(payload as any)
     expect(result).toBe(payload.hrefs[0])
   })
+})
+
+describe('href resolver path normalization', () => {
+  const buildPayload = (overrides: Record<string, unknown>) => ({
+    queryUnit: '',
+    mapUnit: 'ft',
+    index: 0,
+    queryArray: [] as string[],
+    mapArray: [] as string[],
+    categories: [],
+    categoriesSearched: [],
+    products: {},
+    metadataMap: {},
+    hrefs: null,
+    ...overrides,
+  })
+
+  const resolveHref = (overrides: Record<string, unknown>) =>
+    resolvers.SearchBreadcrumb.href(buildPayload(overrides) as any)
+
+  describe('without binding (hrefs: null)', () => {
+    test('empty query parts are collapsed', () => {
+      const result = resolveHref({
+        queryUnit: 'host.test',
+        index: 2,
+        queryArray: ['', '', 'host.test'],
+        mapArray: ['ft', 'ft', 'ft'],
+      })
+      expect(result).toBe('/host.test?map=ft,ft,ft')
+    })
+
+    test('a query that starts with an empty part', () => {
+      const result = resolveHref({
+        queryUnit: 'host.test',
+        index: 1,
+        queryArray: ['', 'host.test'],
+        mapArray: ['ft', 'ft'],
+      })
+      expect(result).toBe('/host.test?map=ft,ft')
+    })
+
+    test('a leading backslash is removed', () => {
+      const result = resolveHref({
+        queryUnit: '\\host.test',
+        index: 0,
+        queryArray: ['\\host.test'],
+        mapArray: ['ft'],
+      })
+      expect(result).toBe('/host.test?map=ft')
+    })
+
+    test('a regular full text search keeps its path and ?map=', () => {
+      const result = resolveHref({
+        queryUnit: 'shoes',
+        index: 0,
+        queryArray: ['shoes'],
+        mapArray: ['ft'],
+      })
+      expect(result).toBe('/shoes?map=ft')
+    })
+
+    test('a regular category has no ?map= and is unchanged', () => {
+      const result = resolveHref({
+        queryUnit: 'category2',
+        mapUnit: 'c',
+        index: 1,
+        queryArray: ['category', 'category2'],
+        mapArray: ['c', 'c'],
+      })
+      expect(result).toBe('/category/category2')
+    })
+  })
+
+  describe('with binding (hrefs)', () => {
+    test.each([
+      ['c', [], undefined],
+      ['c', [null], null],
+      ['ft', [], undefined],
+      ['ft', [null], null],
+    ])('preserves a missing href with map %s', (mapUnit, hrefs, expected) => {
+      expect(resolveHref({ mapUnit, mapArray: [mapUnit], hrefs })).toBe(expected)
+    })
+
+    test('a binding href with a repeated leading slash, with ?map=', () => {
+      const result = resolveHref({
+        queryUnit: 'host.test',
+        index: 0,
+        queryArray: ['host.test'],
+        mapArray: ['ft'],
+        hrefs: ['//host.test'],
+      })
+      expect(result).toBe('/host.test?map=ft')
+    })
+
+    test('a binding href with a repeated leading slash, without ?map=', () => {
+      const result = resolveHref({
+        queryUnit: 'host.test',
+        mapUnit: 'c',
+        index: 0,
+        queryArray: ['host.test'],
+        mapArray: ['c'],
+        hrefs: ['//host.test'],
+      })
+      expect(result).toBe('/host.test')
+    })
+
+    test('a regular category href is unchanged', () => {
+      const result = resolveHref({
+        queryUnit: 'category2',
+        mapUnit: 'c',
+        index: 1,
+        queryArray: ['category', 'category2'],
+        mapArray: ['c', 'c'],
+        hrefs: ['/category', '/category/category2'],
+      })
+      expect(result).toBe('/category/category2')
+    })
+  })
+})
+
+describe('productSearch.breadcrumb over GraphQL', () => {
+  const schema = addResolveFunctionsToSchema({
+    schema: buildSchema(
+      readFileSync(require.resolve('vtex.search-graphql/schema.graphql'), 'utf8'),
+      // Platform directives are provided by VTEX IO, outside this test.
+      { assumeValidSDL: true }
+    ),
+    resolvers: {
+      Query: { productSearch: appResolvers.Query.productSearch },
+      ProductSearch: { breadcrumb: appResolvers.ProductSearch.breadcrumb },
+      SearchBreadcrumb: { href: appResolvers.SearchBreadcrumb.href },
+    },
+  })
+
+  test.each([
+    [false, '/shoes'],
+    [true, '/calcados'],
+  ] as [boolean, string][])(
+    'normalizes hrefs with binding translation=%s',
+    async (withBinding, categoryHref) => {
+      const getRoute = jest.fn().mockResolvedValue('/calcados')
+      const result = await graphql({
+        schema,
+        source: `{
+          productSearch(query: "shoes/./running", map: "c,ft,ft") {
+            breadcrumb { href }
+          }
+          normal: productSearch(query: "shoes/running", map: "c,ft") {
+            breadcrumb { href }
+          }
+        }`,
+        contextValue: {
+          vtex: {
+            account: 'testaccount',
+            locale: 'en-US',
+            tenant: { locale: 'en-US' },
+            binding: withBinding
+              ? { id: 'translated-binding', locale: 'pt-BR' }
+              : undefined,
+          },
+          clients: {
+            search: {
+              productsRaw: jest.fn().mockResolvedValue({ data: [] }),
+              pageType: jest.fn().mockResolvedValue({ id: '1', name: 'Shoes' }),
+            },
+            rewriter: { getRoute },
+          },
+        }
+      })
+
+      expect(result.errors).toBeUndefined()
+      expect(result.data).toEqual({
+        productSearch: {
+          breadcrumb: [{ href: categoryHref }, { href: '/' }, { href: '/' }],
+        },
+        normal: {
+          breadcrumb: [
+            { href: categoryHref },
+            { href: `${categoryHref}/running?map=c,ft` },
+          ],
+        },
+      })
+      expect(getRoute).toHaveBeenCalledTimes(withBinding ? 2 : 0)
+    }
+  )
 })

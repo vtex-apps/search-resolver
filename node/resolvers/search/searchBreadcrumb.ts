@@ -2,6 +2,7 @@ import { Functions } from '@gocommerce/utils'
 import { equals, includes, toLower } from 'ramda'
 
 import { formatTranslatableProp } from '../../utils/i18n'
+import { sanitizeHref } from '../../utils/sanitizeHref'
 import { getSpecificationFilterName } from './modules/metadata'
 import { findCategoryInTree, getBrandFromSlug, breadcrumbMapKey } from './utils'
 
@@ -14,7 +15,7 @@ interface BreadcrumbParams {
   categories: CategoryTreeResponse[]
   categoriesSearched: string[]
   products: SearchProduct[]
-  hrefs: string[] | null
+  hrefs: (string | null | undefined)[] | null
   metadataMap: Record<string, { id: string, name: string }>
 }
 
@@ -140,14 +141,15 @@ export const resolvers = {
       if (hrefs) {
         // Will fall here only if store translated data for different binding on upper resolver
         const href = hrefs[index]
-        if (noMapQueryString) {
+        if (typeof href !== 'string') {
           return href
         }
-        return `${href}?map=${sliceAndJoin(
-          mapArray,
-          index + 1,
-          ','
-        )}`
+        if (noMapQueryString) {
+          return sanitizeHref(href)
+        }
+        return sanitizeHref(
+          `${href}?map=${sliceAndJoin(mapArray, index + 1, ',')}`
+        )
       }
 
       const queryString = noMapQueryString ? '' : `?map=${sliceAndJoin(
@@ -156,7 +158,9 @@ export const resolvers = {
         ','
       )}`
 
-      return `/${sliceAndJoin(queryArray, index + 1, '/')}${queryString}`
+      return sanitizeHref(
+        `/${sliceAndJoin(queryArray, index + 1, '/')}${queryString}`
+      )
     },
   },
 }
