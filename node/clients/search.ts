@@ -26,7 +26,7 @@ const inflightKey = ({ baseURL, url, params, headers }: RequestConfig) => {
     baseURL! +
     url! +
     stringify(params, { arrayFormat: 'repeat', addQueryPrefix: true }) +
-    `&segmentToken=${headers['x-vtex-segment']}`
+    `&segmentToken=${headers ? headers['x-vtex-segment'] : ''}`
   )
 }
 
