@@ -38,6 +38,13 @@ describe('sanitizeHref', () => {
     expect(sanitizeHref('//foo:bar')).toBe('/foo:bar')
   })
 
+  it.each(['/./shoes', '/apparel/../shoes', '/apparel/.%2E?map=c'])(
+    'returns "/" for the pathname with dot segments %j',
+    (input) => {
+      expect(sanitizeHref(input)).toBe('/')
+    }
+  )
+
   it.each([
     ['/shoes', '/shoes'],
     ['/shoes?map=ft', '/shoes?map=ft'],
@@ -50,6 +57,7 @@ describe('sanitizeHref', () => {
       '/apparel/shoes/nike?map=c,c,b&order=OrderByPriceDESC',
     ],
     ['/search/a%2Fb?map=ft', '/search/a%2Fb?map=ft'],
+    ['/shoes.v2?value=../sale#./details', '/shoes.v2?value=../sale#./details'],
     ['/caf%C3%A9?map=ft', '/caf%C3%A9?map=ft'],
     ['shoes?map=ft', '/shoes?map=ft'],
     ['/', '/'],

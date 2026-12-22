@@ -8,13 +8,12 @@ const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i
 const LEADING_SEPARATORS =
   /^(?:[/\\\u0000-\u0020]|%(?:25)*(?:2f|5c|09|0a|0d|20))+/i
 /* eslint-enable no-control-regex */
+// URL parsers resolve raw and percent-encoded dot segments in the pathname.
+const DOT_SEGMENT = /(?:^|[/\\])(?:\.|%2e){1,2}(?=[/\\]|$)/i
 
 /**
- * Normalizes an href into a relative path on the current store.
- *
- * Collapses any leading run of separators into a single `/` and replaces
- * values that start with a URL scheme with `/`. Paths and query strings are
- * kept as they are.
+ * Normalizes an href into a root-relative path on the current store.
+ * Falls back to `/` for URL schemes and dot segments in the pathname.
  */
 export const sanitizeHref = (href: string): string => {
   const cleaned = href
@@ -25,5 +24,8 @@ export const sanitizeHref = (href: string): string => {
     return FALLBACK_HREF
   }
 
-  return `/${cleaned.replace(LEADING_SEPARATORS, '')}`
+  const path = cleaned.replace(LEADING_SEPARATORS, '')
+  const [pathname] = path.split(/[?#]/, 1)
+
+  return DOT_SEGMENT.test(pathname) ? FALLBACK_HREF : `/${path}`
 }

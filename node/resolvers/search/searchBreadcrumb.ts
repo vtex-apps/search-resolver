@@ -15,7 +15,7 @@ interface BreadcrumbParams {
   categories: CategoryTreeResponse[]
   categoriesSearched: string[]
   products: SearchProduct[]
-  hrefs: string[] | null
+  hrefs: (string | null | undefined)[] | null
   metadataMap: Record<string, { id: string, name: string }>
 }
 
@@ -141,6 +141,9 @@ export const resolvers = {
       if (hrefs) {
         // Will fall here only if store translated data for different binding on upper resolver
         const href = hrefs[index]
+        if (typeof href !== 'string') {
+          return href
+        }
         if (noMapQueryString) {
           return sanitizeHref(href)
         }

@@ -1,3 +1,8 @@
+import { readFileSync } from 'fs'
+import { buildSchema, graphql } from 'graphql'
+import { addResolveFunctionsToSchema } from 'graphql-tools'
+
+import { resolvers as appResolvers } from '..'
 import { resolvers } from './searchBreadcrumb'
 import { mockContext, resetContext } from '../../__mocks__/helpers'
 import { getProduct } from '../../__mocks__/product'
@@ -488,6 +493,15 @@ describe('href resolver path normalization', () => {
   })
 
   describe('with binding (hrefs)', () => {
+    test.each([
+      ['c', [], undefined],
+      ['c', [null], null],
+      ['ft', [], undefined],
+      ['ft', [null], null],
+    ])('preserves a missing href with map %s', (mapUnit, hrefs, expected) => {
+      expect(resolveHref({ mapUnit, mapArray: [mapUnit], hrefs })).toBe(expected)
+    })
+
     test('a binding href with a repeated leading slash, with ?map=', () => {
       const result = resolveHref({
         queryUnit: 'host.test',
@@ -523,4 +537,71 @@ describe('href resolver path normalization', () => {
       expect(result).toBe('/category/category2')
     })
   })
+})
+
+describe('productSearch.breadcrumb over GraphQL', () => {
+  const schema = addResolveFunctionsToSchema({
+    schema: buildSchema(
+      readFileSync(require.resolve('vtex.search-graphql/schema.graphql'), 'utf8'),
+      // Platform directives are provided by VTEX IO, outside this test.
+      { assumeValidSDL: true }
+    ),
+    resolvers: {
+      Query: { productSearch: appResolvers.Query.productSearch },
+      ProductSearch: { breadcrumb: appResolvers.ProductSearch.breadcrumb },
+      SearchBreadcrumb: { href: appResolvers.SearchBreadcrumb.href },
+    },
+  })
+
+  test.each([
+    [false, '/shoes'],
+    [true, '/calcados'],
+  ] as [boolean, string][])(
+    'normalizes hrefs with binding translation=%s',
+    async (withBinding, categoryHref) => {
+      const getRoute = jest.fn().mockResolvedValue('/calcados')
+      const result = await graphql({
+        schema,
+        source: `{
+          productSearch(query: "shoes/./running", map: "c,ft,ft") {
+            breadcrumb { href }
+          }
+          normal: productSearch(query: "shoes/running", map: "c,ft") {
+            breadcrumb { href }
+          }
+        }`,
+        contextValue: {
+          vtex: {
+            account: 'testaccount',
+            locale: 'en-US',
+            tenant: { locale: 'en-US' },
+            binding: withBinding
+              ? { id: 'translated-binding', locale: 'pt-BR' }
+              : undefined,
+          },
+          clients: {
+            search: {
+              productsRaw: jest.fn().mockResolvedValue({ data: [] }),
+              pageType: jest.fn().mockResolvedValue({ id: '1', name: 'Shoes' }),
+            },
+            rewriter: { getRoute },
+          },
+        }
+      })
+
+      expect(result.errors).toBeUndefined()
+      expect(result.data).toEqual({
+        productSearch: {
+          breadcrumb: [{ href: categoryHref }, { href: '/' }, { href: '/' }],
+        },
+        normal: {
+          breadcrumb: [
+            { href: categoryHref },
+            { href: `${categoryHref}/running?map=c,ft` },
+          ],
+        },
+      })
+      expect(getRoute).toHaveBeenCalledTimes(withBinding ? 2 : 0)
+    }
+  )
 })
